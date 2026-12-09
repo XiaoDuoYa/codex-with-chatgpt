@@ -5,6 +5,7 @@ import {
   mergeUiPrefs,
   prefsFile,
   readUiPrefs,
+  resetUiPrefs,
   SETUP_CHOICE_PROMPT,
 } from "../src/config/ui-prefs.js";
 import { cleanup, isolateStateDir } from "./helpers.js";
@@ -28,6 +29,21 @@ describe("ui prefs", () => {
     expect(prefs.setupChoicePrompt).toContain("AI 自动化配置（预览版）");
     expect(prefs.setupChoicePrompt).toContain("手动教学配置");
     expect(prefs.setupChoicePrompt).toContain("请回复「1」或「2」");
+  });
+
+  it("resets both remembered choices without removing other state", () => {
+    const dir = isolateStateDir();
+    dirs.push(dir);
+    const other = path.join(dir, "unrelated.json");
+    fs.writeFileSync(other, "keep", "utf8");
+    mergeUiPrefs({ developerModeEnabled: true, setupMode: "manual" });
+
+    const view = resetUiPrefs();
+    expect(view.remembered).toEqual({ developerMode: false, setupMode: false });
+    expect(view.setupMode).toBeNull();
+    expect(fs.existsSync(prefsFile())).toBe(false);
+    expect(fs.readFileSync(other, "utf8")).toBe("keep");
+    expect(resetUiPrefs()).toEqual(view);
   });
 
   it("remembers developer mode as on only, never as off", () => {

@@ -153,6 +153,13 @@ address — same features, just a slower repair.
 
 Credentials stay in the OS app state directory, not in the project.
 
+### Forget remembered setup choices
+
+Run `c2c prefs reset` to choose a setup mode again on this machine. This also
+forgets the saved developer-mode confirmation; it does not change developer mode
+in ChatGPT, sign you out, remove connections, or clear workspace history. Use
+`c2c prefs reset --json` for the same machine-readable view as `c2c prefs get --json`.
+
 ## How it works
 
 ```

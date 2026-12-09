@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import path from "node:path";
 import { getStateDir, readJsonIfExists, writeSecureJson } from "./paths.js";
 
@@ -66,6 +67,12 @@ export function readUiPrefs(): UiPrefsView {
       setupMode: setupMode !== null,
     },
   };
+}
+
+/** Forget setup choices only. Pairings, credentials and workspaces live elsewhere. */
+export function resetUiPrefs(): UiPrefsView {
+  fs.rmSync(prefsFile(), { force: true });
+  return readUiPrefs();
 }
 
 export interface UiPrefsPatch {

@@ -29,7 +29,7 @@ import {
 import { Logger } from "../logger/index.js";
 import { getStateDir } from "../config/paths.js";
 import { ensureSandboxAllowlist, getCodexConfigPath, isStateDirAllowlisted } from "../config/sandbox-allow.js";
-import { mergeUiPrefs, readUiPrefs, SETUP_MODES, type SetupMode } from "../config/ui-prefs.js";
+import { mergeUiPrefs, readUiPrefs, resetUiPrefs, SETUP_MODES, type SetupMode } from "../config/ui-prefs.js";
 import {
   CHATGPT_CREATE_CONNECTOR_URL,
   CHATGPT_DEVELOPER_MODE_URL,
@@ -1102,6 +1102,23 @@ acceptUnusedWorkspaceOption(
       if (opts.developerMode) check("已记住开发人员模式已开启");
       if (modeRaw === "auto") check("已记住配置方式：AI 自动化配置（预览版）");
       if (modeRaw === "manual") check("已记住配置方式：手动教学配置");
+    } catch (error) {
+      handleCliError(error, opts.json);
+    }
+  });
+
+prefsCmd
+  .command("reset")
+  .description("Forget this machine's setup choices without changing pairings or workspaces")
+  .option("--json", "machine-readable output", false)
+  .action((opts: { json: boolean }) => {
+    try {
+      const prefs = resetUiPrefs();
+      if (opts.json) {
+        say(JSON.stringify({ ok: true, ...prefs }));
+      } else {
+        check("已清除本机记住的配置选择；连接和工作区未改动");
+      }
     } catch (error) {
       handleCliError(error, opts.json);
     }
