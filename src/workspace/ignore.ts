@@ -8,7 +8,7 @@ import path from "node:path";
  */
 export const SENSITIVE_PATTERNS: string[] = [
   ".env",
-  ".env.*",
+  ".env*",
   "!.env.example",
   "*.pem",
   "*.key",
@@ -40,6 +40,31 @@ export const SENSITIVE_PATTERNS: string[] = [
   "cookies.sqlite",
   "Cookies",
   ".c2c-secrets*",
+  // Git metadata: .git/config can hold PATs in remote URLs or an
+  // http.extraheader. Deny the whole directory, at any depth (submodules too).
+  ".git/",
+  // Container, cluster and cloud CLI credentials
+  ".kube/",
+  ".docker/",
+  ".azure/",
+  "**/.config/gcloud/",
+  "**/.config/gh/hosts.yml",
+  ".vault-token",
+  // Package-registry and service credentials
+  ".pypirc",
+  ".yarnrc.yml",
+  ".htpasswd",
+  ".pgpass",
+  ".my.cnf",
+  ".s3cfg",
+  ".boto",
+  // Terraform state, variables and CLI credentials
+  "*.tfstate",
+  "*.tfstate.*",
+  "*.tfvars",
+  "*.tfvars.json",
+  ".terraformrc",
+  "terraform.rc",
 ];
 
 /** High-noise directories excluded from listing/search by default. */

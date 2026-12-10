@@ -10,13 +10,27 @@ const HARD_REJECT: RegExp[] = [
 ];
 
 const EXTRA_REDACT: RegExp[] = [
-  /\bghp_[A-Za-z0-9]{20,}\b/g,
+  // GitHub classic/OAuth/user/server/refresh tokens and fine-grained PATs
+  /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g,
   /\bgithub_pat_[A-Za-z0-9_]{20,}\b/g,
-  /\bsk-[A-Za-z0-9]{20,}\b/g,
-  /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g,
-  /\bAKIA[0-9A-Z]{16}\b/g,
+  // sk-/rk-/pk- style provider keys: OpenAI (sk-proj-, sk-svcacct-),
+  // Anthropic (sk-ant-api03-), Stripe (sk_live_, rk_live_, sk_test_) ...
+  /\b(?:sk|rk|pk)[-_][A-Za-z0-9][A-Za-z0-9_-]{19,}/g,
+  // JWTs (header.payload.signature, both JSON parts base64url "eyJ")
+  /\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}/g,
+  /\bxox[abeoprs]-[A-Za-z0-9-]{10,}\b/g,
+  /\bxapp-[A-Za-z0-9-]{10,}\b/g,
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
   /\bAIza[0-9A-Za-z_-]{20,}\b/g,
-  /((?:api[_-]?key|secret|password|passwd|authorization)\s*[:=]\s*)\S+/gi,
+  /\bya29\.[A-Za-z0-9_-]{20,}/g,
+  /\bglpat-[A-Za-z0-9_-]{20,}\b/g,
+  /\bnpm_[A-Za-z0-9]{36}\b/g,
+  /\bhf_[A-Za-z0-9]{30,}\b/g,
+  /\bpypi-[A-Za-z0-9_-]{50,}/g,
+  // Credentials embedded in URLs: scheme://user:SECRET@host
+  /(\b[a-z][a-z0-9+.-]*:\/\/[^\s:@/]+:)[^\s@/]+(?=@)/gi,
+  // Assignments: API_KEY=, STRIPE_KEY=, GH_TOKEN=, password: ..., Authorization: Bearer ...
+  /((?:\b|_)(?:api[_-]?key|access[_-]?key|secret[_-]?key|private[_-]?key|[a-z0-9]+_key|token|secret|password|passwd|pwd|credentials?|authorization)\b["']?\s*[:=]\s*["']?)(?:bearer\s+|basic\s+)?[^\s"',]+/gi,
 ];
 
 export type SanitizeResult =
