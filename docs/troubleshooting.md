@@ -147,8 +147,8 @@ the existing Tunnel with `cloudflared tunnel token --cred-file` and then run
 project file.
 
 ### Reading a file returns ACCESS_DENIED_SENSITIVE_FILE
-Working as intended: `.env`, keys, credentials and anything matched by
-`.c2cignore` are never readable through ChatGPT. `.env.example` is allowed.
+Working as intended: `.env*`, keys, credentials, the `.git/` directory and
+anything matched by `.c2cignore` are never readable through ChatGPT. `.env.example` is allowed.
 
 ### I cannot see Projects in the ChatGPT sidebar
 Hover **Chats** /「聊天」, click the … that appears, and choose
