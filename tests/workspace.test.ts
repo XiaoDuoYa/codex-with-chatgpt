@@ -123,6 +123,42 @@ describe("sensitive files", () => {
     expectDenied("nested/.ssh/config");
   });
 
+  it("denies every .env variant the docs promise (.env*)", () => {
+    expectDenied(".envrc");
+    expectDenied(".env_prod");
+    expectDenied("apps/web/.env.local");
+  });
+
+  it("denies git metadata, including nested repos and submodules", () => {
+    expectDenied(".git/config");
+    expectDenied("vendor/lib/.git/config");
+    expectDenied(".git/modules/lib/config");
+  });
+
+  it("denies container, cluster, registry and Terraform credentials", () => {
+    for (const p of [
+      ".kube/config",
+      ".docker/config.json",
+      "deploy/.docker/config.json",
+      ".pypirc",
+      ".yarnrc.yml",
+      ".htpasswd",
+      ".vault-token",
+      "terraform.tfstate",
+      "infra/terraform.tfstate.backup",
+      "prod.tfvars",
+      "prod.auto.tfvars.json",
+    ]) {
+      expectDenied(p);
+    }
+  });
+
+  it("still allows ordinary project files next to them", () => {
+    expect(ws.resolve(".gitignore").rel).toBe(".gitignore");
+    expect(ws.resolve("main.tf").rel).toBe("main.tf");
+    expect(ws.resolve(".github/workflows/ci.yml").rel).toBe(".github/workflows/ci.yml");
+  });
+
   it("honors .c2cignore custom rules", () => {
     expectDenied("private-notes/todo.md");
   });

@@ -16,6 +16,56 @@ describe("sanitizeExecutionOutput", () => {
     }
   });
 
+  it("redacts common provider key formats", () => {
+    const secrets = [
+      "sk_" + "live_51H8abcdEFGHijklMNOPqrstUV",
+      "rk_" + "live_abcdefghijklmnopqrstuvwx",
+      "sk-proj-" + "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "sk-svcacct-" + "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "sk-ant-api03-" + "AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+      "eyJhbGciOiJIUzI1NiJ9." + "eyJzdWIiOiIxMjM0NTY3ODkwIn0.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV",
+      "gho_" + "B".repeat(36),
+      "glpat-" + "C".repeat(20),
+      "npm_" + "D".repeat(36),
+      "hf_" + "E".repeat(34),
+    ];
+    const result = sanitizeExecutionOutput(secrets.map((s, i) => `value${i} ${s}`).join("\n"));
+    expect(result.allowed).toBe(true);
+    if (result.allowed) for (const s of secrets) expect(result.text).not.toContain(s);
+  });
+
+  it("redacts *_KEY / *_TOKEN assignments and URL credentials", () => {
+    const result = sanitizeExecutionOutput(
+      [
+        "STRIPE_KEY=rk_" + "live_abcdefghijklmnopqrstuvwx",
+        "AWS_SECRET_ACCESS_KEY=" + "wJalrXUtnFEMIK7MDENGbPxRfiCYzzzzzzzzzzzz",
+        "GH_TOKEN=abcdEFGH1234",
+        "authorization: Basic dXNlcjpwYXNzd29yZA==",
+        "remote: https://user:hunter2secret@github.com/o/r.git",
+      ].join("\n")
+    );
+    expect(result.allowed).toBe(true);
+    if (result.allowed) {
+      for (const s of ["live_abcdefghij", "wJalrXUtnFEMIK7MDENG", "abcdEFGH1234", "dXNlcjpwYXNzd29yZA", "hunter2secret"]) {
+        expect(result.text).not.toContain(s);
+      }
+      expect(result.text).toContain("https://user:[REDACTED]@github.com/o/r.git");
+    }
+  });
+
+  it("does not redact ordinary log lines", () => {
+    const benign = [
+      "task-runner-integration-suite-v2 passed",
+      "risk_assessment_module ok",
+      "primary key: user_id",
+      "Using cache key: node-modules-abc",
+      "keyboard=us",
+    ].join("\n");
+    const result = sanitizeExecutionOutput(benign);
+    expect(result.allowed).toBe(true);
+    if (result.allowed) expect(result.text).toBe(benign);
+  });
+
   it("rejects private keys entirely", () => {
     const result = sanitizeExecutionOutput("oops\n-----BEGIN RSA PRIVATE KEY-----\nMIIE\n-----END RSA PRIVATE KEY-----");
     expect(result.allowed).toBe(false);
