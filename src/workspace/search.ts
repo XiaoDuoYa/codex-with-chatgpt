@@ -2,7 +2,7 @@ import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import readline from "node:readline";
-import { Workspace } from "./manager.js";
+import { Workspace, WorkspaceError } from "./manager.js";
 
 export interface SearchOptions {
   query: string;
@@ -112,7 +112,12 @@ async function searchWithRipgrep(
       }
     });
     child.on("error", reject);
-    child.on("close", () => {
+    child.on("close", (code) => {
+      // Exit code 2 is a failed search (0: matches, 1: none), e.g. a pattern ripgrep cannot parse.
+      if (code === 2 && matches.length === 0) {
+        reject(new Error("ripgrep could not run the search"));
+        return;
+      }
       resolvePromise({ matches, matchCount: matches.length, truncated, engine: "ripgrep" });
     });
   });
@@ -199,7 +204,10 @@ export async function searchWorkspace(ws: Workspace, opts: SearchOptions): Promi
     return { matches: [], matchCount: 0, truncated: false, engine: "node" };
   }
   const limit = Math.min(200, Math.max(1, Math.floor(opts.limit ?? 50)));
-  const { abs } = ws.resolve(opts.path ?? ".");
+  const { abs, rel } = ws.resolve(opts.path ?? ".");
+  if (!fs.existsSync(abs)) {
+    throw new WorkspaceError("FILE_NOT_FOUND", `Path not found: ${rel}`);
+  }
   const rg = findRipgrep();
   if (rg) {
     try {

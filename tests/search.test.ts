@@ -123,4 +123,24 @@ describe.each(engines())("search engine: %s", (engine) => {
     expect(paths).toContain("src/auth.ts");
     expect(paths).not.toContain("README.md");
   });
+
+  it("rejects an invalid regular expression instead of reporting no matches", async () => {
+    configure();
+    await expect(searchWorkspace(ws, { query: "login(", regex: true })).rejects.toThrow(
+      /Invalid regular expression/
+    );
+  });
+
+  it("supports a lookahead, which ripgrep's default engine cannot parse", async () => {
+    configure();
+    const result = await searchWorkspace(ws, { query: "needle-(?=alpha)", regex: true, path: "src" });
+    expect(result.matches.map((match) => match.path)).toContain("src/auth.ts");
+  });
+
+  it("rejects a path that does not exist instead of reporting no matches", async () => {
+    configure();
+    await expect(searchWorkspace(ws, { query: "needle-alpha", path: "scr" })).rejects.toThrow(
+      "Path not found: scr"
+    );
+  });
 });
