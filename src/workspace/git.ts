@@ -202,9 +202,11 @@ export function gitDiff(
   const maxBytes = Math.min(256 * 1024, Math.max(1024, Math.floor(opts.maxBytes ?? 64 * 1024)));
   const modeArgs = getDiffModeArgs(mode);
 
-  // 1. Full-workspace inventory using NUL separation and global rename detection
+  // 1. Full-workspace inventory using NUL separation and global rename detection.
+  // --relative: names are workspace-relative even when the root is a repo subfolder.
   const listArgs = [
     "diff",
+    "--relative",
     "--name-status",
     "-z",
     "--find-renames=1%",
@@ -278,6 +280,7 @@ export function gitDiff(
     const pathspecs = batch.map((p) => `:(literal)${p}`);
     const diffArgs = [
       "diff",
+      "--relative",
       "--no-color",
       "--find-renames=1%",
       ...modeArgs,

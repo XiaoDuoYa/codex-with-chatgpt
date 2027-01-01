@@ -77,6 +77,31 @@ describe("gitStatus", () => {
   });
 });
 
+describe("gitDiff in a repository subfolder", () => {
+  it("covers a workspace that is a subfolder of the repository", () => {
+    const monorepo = makeTmpDir("git-monorepo");
+    makeGitRepo(monorepo);
+    const root = path.join(monorepo, "src");
+    write(monorepo, "src/.env", "A=1\n");
+    git(monorepo, "add", "-f", "src/.env");
+    git(monorepo, "commit", "-m", "add env");
+    write(monorepo, "src/index.ts", "export const answer = 43;\n");
+    write(monorepo, "src/.env", "A=changed-secret\n");
+    write(monorepo, "hello.txt", "outside the workspace\n");
+
+    const unstaged = gitDiff(root);
+    expect(unstaged.diff).toContain("+++ b/index.ts");
+    expect(unstaged.diff).toContain("+export const answer = 43;");
+    expect(unstaged.diff).not.toContain("outside the workspace");
+    expect(unstaged.diff).not.toContain("changed-secret");
+    expect(gitDiff(root, { mode: "head" }, "index.ts").diff).toContain("+export const answer = 43;");
+
+    git(monorepo, "mv", "src/index.ts", "src/main.ts");
+    expect(gitDiff(root, { mode: "staged" }).diff).toContain("rename to main.ts");
+    cleanup(monorepo);
+  });
+});
+
 describe("gitDiff pagination", () => {
   it("returns the full diff when small", () => {
     write(repo, "hello.txt", "a different greeting\n");
